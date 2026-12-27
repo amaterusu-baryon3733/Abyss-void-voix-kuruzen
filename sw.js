@@ -1,5 +1,5 @@
 /* ABYSS VOID — Service Worker (PWA + Web Push + Custom Sound) */
-const CACHE_NAME = 'abyss-void-v4.7-room-bug-fixed';
+const CACHE_NAME = 'abyss-void-v5.0-smart-fx';
 const CORE_ASSETS = [
   './avatars/sharingan-itachi.png',
   './',

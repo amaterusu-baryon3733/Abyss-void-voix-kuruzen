@@ -1104,6 +1104,15 @@
         #rooms-list {
             contain: layout style;
         }
+    
+        /* Smart FX guard (v5.0): effects run normally online, auto-off on weak/offline net */
+        body.fx-disabled #bg-electricity-canvas,
+        body.scenes-disabled #bg-electricity-canvas,
+        body.fx-disabled #abyss-anime-aura,
+        body.scenes-disabled #abyss-anime-aura { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+        #balanced-yuta-overlay:not(.active),
+        #sad-quota-overlay:not(.active),
+        #rocket-minato-overlay:not(.active) { display: none !important; pointer-events: none !important; }
     </style>
 
     <style id="abyss-v3-styles">
@@ -1569,7 +1578,7 @@
 
     <!-- ABYSS VOID Intro Splash Video (Full Aspect Ratio, Unmuted, Transparent Skip Circle) -->
     <div id="abyss-intro-overlay" aria-label="ABYSS VOID Intro">
-        <video id="abyss-intro-video" playsinline webkit-playsinline preload="metadata"></video>
+        <video id="abyss-intro-video" playsinline webkit-playsinline preload="auto" autoplay></video>
         <div id="intro-buffer-spinner">
             <div class="intro-spin-ring"></div>
             <span id="intro-spinner-app-label" style="font-size:11px;color:#bae6fd;font-weight:700;">ABYSS VOID • VØIX_KURØZEN</span>
@@ -1578,22 +1587,26 @@
             <span id="intro-sound-icon">🔊</span>
             <span id="intro-sound-text">الصوت</span>
         </button>
-        <button type="button" id="intro-fast-open-btn" onclick="window.openWithoutEffectsForever()" style="position:fixed;bottom:24px;right:18px;z-index:999999;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:9999px;background:rgba(15,23,42,0.78);border:1px solid rgba(255,255,255,0.45);color:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);pointer-events:auto;">
-            <span>⚡ فتح مباشر</span>
-        </button>
-        <button type="button" id="intro-skip-circle-btn" class="intro-skip-wrap" aria-label="تخطي" style="position:fixed;bottom:24px;left:20px;z-index:999999;display:none;flex-direction:column;align-items:center;gap:5px;background:transparent;border:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:4px;">
-            <span style="width:58px;height:58px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.20);border:2px solid rgba(255,255,255,0.86);backdrop-filter:blur(10px);box-shadow:0 0 24px rgba(255,255,255,0.32),0 6px 20px rgba(0,0,0,0.45);color:#ffffff;">
+        <button type="button" id="intro-skip-circle-btn" class="intro-skip-wrap" aria-label="تخطي" style="position:fixed;bottom:28px;left:22px;z-index:999999;display:none;flex-direction:column;align-items:center;gap:5px;background:transparent;border:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:4px;">
+            <span style="width:60px;height:60px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.88);backdrop-filter:blur(10px);box-shadow:0 0 24px rgba(255,255,255,0.34),0 6px 20px rgba(0,0,0,0.45);color:#ffffff;">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="5 4 15 12 5 20 5 4"></polygon>
                     <rect x="17" y="4" width="2.4" height="16" rx="1"></rect>
                 </svg>
             </span>
-            <span style="font-size:10px;font-weight:800;color:rgba(255,255,255,0.92);text-shadow:0 1px 6px rgba(0,0,0,0.85);">تخطي</span>
+            <span style="font-size:10.5px;font-weight:800;color:rgba(255,255,255,0.94);text-shadow:0 1px 6px rgba(0,0,0,0.85);">تخطي</span>
         </button>
     </div>
     <script>
         (function() {
             window._abyssEarlyIntroDone = false;
+            // Clear any old stuck fast-open flag so the intro video actually plays!
+            try {
+                localStorage.setItem('abyssal_fast_no_fx_v1', '0');
+                localStorage.setItem('abyssal_scenes_enabled_v1', '1');
+                localStorage.setItem('abyssal_master_disable_all_fx_audio_v1', '0');
+            } catch (e) {}
+
             var hasSavedAccount = false;
             try {
                 var raw = localStorage.getItem('abyssal_profile_local');
@@ -1622,51 +1635,39 @@
                 }
             };
 
-            window.openWithoutEffectsForever = function(ev) {
-                if (ev && ev.stopPropagation) ev.stopPropagation();
-                try {
-                    localStorage.setItem('abyssal_fast_no_fx_v1', '1');
-                    localStorage.setItem('abyssal_scenes_enabled_v1', '0');
-                    localStorage.setItem('abyssal_master_disable_all_fx_audio_v1', '1');
-                } catch (e) {}
-                window.skipAbyssIntro(ev);
-            };
-
-            // Show translucent white circular skip button (PES / Yu-Gi-Oh Master Duel style)
-            // ONLY if the user already has a saved account!
+            // PES / Yu-Gi-Oh! Master Duel translucent white circular Skip button ONLY for returning users
             var skipBtn = document.getElementById('intro-skip-circle-btn');
-            var fastBtn = document.getElementById('intro-fast-open-btn');
-            if (hasSavedAccount) {
-                if (skipBtn) {
-                    skipBtn.style.display = 'flex';
-                    skipBtn.addEventListener('click', window.skipAbyssIntro, { passive: false });
-                    skipBtn.addEventListener('touchend', window.skipAbyssIntro, { passive: false });
-                    skipBtn.addEventListener('pointerdown', window.skipAbyssIntro, { passive: false });
-                }
-                if (fastBtn) fastBtn.style.display = 'inline-flex';
-            } else {
-                // First time ever: play intro without skip button
-                if (skipBtn) skipBtn.style.display = 'none';
-                if (fastBtn) fastBtn.style.display = 'none';
+            if (hasSavedAccount && skipBtn) {
+                skipBtn.style.display = 'flex';
+                skipBtn.addEventListener('click', window.skipAbyssIntro, { passive: false });
+                skipBtn.addEventListener('touchend', window.skipAbyssIntro, { passive: false });
+                skipBtn.addEventListener('pointerdown', window.skipAbyssIntro, { passive: false });
+            } else if (skipBtn) {
+                skipBtn.style.display = 'none';
             }
 
-            // If user explicitly enabled fast open, OR completely offline -> skip immediately
-            var skipNow = false;
-            try {
-                if (hasSavedAccount && localStorage.getItem('abyssal_fast_no_fx_v1') === '1') skipNow = true;
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) skipNow = true;
-            } catch (e) {}
-
-            if (skipNow) {
+            // Start intro video IMMEDIATELY (works even before rest of HTML finishes!)
+            var vid = document.getElementById('abyss-intro-video');
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 window.skipAbyssIntro();
-            } else {
-                // Safety watchdog: ONLY close automatically if video truly cannot load/start on dead internet
+            } else if (vid) {
+                var src = (window.innerHeight > window.innerWidth) ? './video/intro_portrait.mp4' : './video/intro_landscape.mp4';
+                vid.src = src;
+                vid.addEventListener('ended', function() { window.skipAbyssIntro(); });
+                vid.addEventListener('error', function() { window.skipAbyssIntro(); });
+                var p = vid.play();
+                if (p && p.catch) {
+                    p.catch(function() {
+                        vid.muted = true;
+                        vid.play().catch(function() {});
+                    });
+                }
+                // Only auto-dismiss if video genuinely cannot load/start after 8s
                 setTimeout(function() {
-                    var vid = document.getElementById('abyss-intro-video');
-                    if (!window._abyssEarlyIntroDone && (!vid || (vid.readyState < 2 && vid.currentTime < 0.1))) {
+                    if (!window._abyssEarlyIntroDone && vid.readyState < 2 && vid.currentTime < 0.1) {
                         window.skipAbyssIntro();
                     }
-                }, 6000);
+                }, 8000);
             }
         })();
     </script>
@@ -6803,6 +6804,7 @@
         };
 
         window.selectRoom = function(code, name) {
+            if (typeof window.clearAllStuckModeOverlays === 'function') window.clearAllStuckModeOverlays();
             if (window.secretLockedRoomsSet && window.secretLockedRoomsSet.has(code) && !(window.isSecretChatsUnlocked && window.isSecretChatsUnlocked())) {
                 showToast('هذه الدردشة مقفلة 🔒 — اكتب الرقم السري في شريط البحث لفتحها', 'error');
                 return;
@@ -8734,18 +8736,34 @@
         
         // Auto-clean stuck mode effect overlays so they never stay frozen on the background
         window.clearAllStuckModeOverlays = function() {
-            const ids = ['balanced-yuta-overlay', 'sad-quota-overlay', 'rocket-minato-overlay'];
-            ids.forEach(id => {
+            ['balanced-yuta-overlay', 'sad-quota-overlay', 'rocket-minato-overlay'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
+                    el.classList.remove('active');
                     el.classList.add('hidden');
                     el.style.display = 'none';
                     el.style.pointerEvents = 'none';
-                    el.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (e) {} });
+                    el.querySelectorAll('video, audio').forEach(m => { try { m.pause(); m.currentTime = 0; } catch (e) {} });
                 }
             });
+            const ec = document.getElementById('bg-electricity-canvas');
+            if (ec) {
+                ec.style.display = 'none';
+                try { const cx = ec.getContext('2d'); if (cx) cx.clearRect(0, 0, ec.width, ec.height); } catch (e) {}
+            }
+            const pl = document.getElementById('preset-bg-layer');
+            if (pl && localStorage.getItem('abyssal_preset_anim_bg_v1') !== '1') {
+                pl.classList.remove('active');
+            }
+            try { if (typeof bgElecRafId !== 'undefined' && bgElecRafId) { cancelAnimationFrame(bgElecRafId); bgElecRafId = null; } } catch (e) {}
+            try { if (typeof turboVsRafId !== 'undefined' && turboVsRafId) { cancelAnimationFrame(turboVsRafId); turboVsRafId = null; } } catch (e) {}
+            try { if (typeof abyssRocketRafId !== 'undefined' && abyssRocketRafId) { cancelAnimationFrame(abyssRocketRafId); abyssRocketRafId = null; } } catch (e) {}
+            try { if (typeof rocketBeatRafId !== 'undefined' && rocketBeatRafId) { cancelAnimationFrame(rocketBeatRafId); rocketBeatRafId = null; } } catch (e) {}
             document.body.classList.remove('rocket-launch-shake');
+            if (typeof isBadInternetNow === 'function' && isBadInternetNow()) document.body.classList.add('anime-aura-off');
         };
+        // Clear any stuck overlays immediately on load
+        setTimeout(() => { if (typeof window.clearAllStuckModeOverlays === 'function') window.clearAllStuckModeOverlays(); }, 600);
         setInterval(() => {
             ['balanced-yuta-overlay', 'sad-quota-overlay', 'rocket-minato-overlay'].forEach(id => {
                 const el = document.getElementById(id);
@@ -8763,16 +8781,24 @@
         }, 2500);
 
                 // Automatic Zero-FX Offline Guard
+        function isBadInternetNow() {
+            if (typeof navigator === 'undefined') return false;
+            if (navigator.onLine === false) return true;
+            const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (c && (c.saveData || /2g/.test(String(c.effectiveType || '')))) return true;
+            return false;
+        }
         function syncOfflineFxState() {
-            const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false);
-            const userForcedOff = localStorage.getItem('abyssal_fast_no_fx_v1') === '1' || localStorage.getItem('abyssal_master_disable_all_fx_audio_v1') === '1';
-            if (isOff) {
-                document.body.classList.add('fx-disabled', 'scenes-disabled');
+            const badNet = isBadInternetNow();
+            const userForcedOff = localStorage.getItem('abyssal_master_disable_all_fx_audio_v1') === '1';
+            if (badNet) {
+                document.body.classList.add('fx-disabled', 'scenes-disabled', 'anime-aura-off');
                 if (typeof window.clearAllStuckModeOverlays === 'function') window.clearAllStuckModeOverlays();
-                if (typeof window.skipAbyssIntro === 'function') window.skipAbyssIntro();
+                if (navigator.onLine === false && typeof window.skipAbyssIntro === 'function') window.skipAbyssIntro();
             } else if (!userForcedOff) {
                 if (localStorage.getItem('abyssal_mode_fx_enabled_v1') !== '0') document.body.classList.remove('fx-disabled');
                 if (localStorage.getItem('abyssal_scenes_enabled_v1') !== '0') document.body.classList.remove('scenes-disabled');
+                document.body.classList.remove('anime-aura-off');
             }
         }
         window.addEventListener('offline', syncOfflineFxState);
@@ -16484,7 +16510,15 @@
                         if (bolt.life <= 0) bolts.splice(i, 1);
                     }
 
-                    bgElecRafId = requestAnimationFrame(render);
+                    if (Date.now() - (window._bgElecStartAt || 0) > 4500 || (typeof isBadInternetNow === 'function' && isBadInternetNow())) {
+                        bgElecRafId = null;
+                        try { const cx = canvas.getContext('2d'); if (cx) cx.clearRect(0, 0, canvas.width, canvas.height); } catch (e) {}
+                        canvas.style.display = 'none';
+                        return;
+                    }
+                    window._bgElecStartAt = Date.now();
+                canvas.style.display = 'block';
+                bgElecRafId = requestAnimationFrame(render);
                 };
 
                 // Initial energetic burst
